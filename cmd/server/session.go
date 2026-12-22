@@ -490,6 +490,9 @@ func (s *Session) createCall(callID string, record bool) *call.CallManager {
 }
 
 func (s *Session) wireCall(cm *call.CallManager, callID string) {
+	cm.OnOfferAck = func(id string, participants int) {
+		s.mgr.broker.emitOfferAck(s.id, id, participants)
+	}
 	cm.OnIncoming = func(c *call.CallInfo) {
 		// numa chamada o PeerJid quase sempre vem como LID (123@lid); resolve pro
 		// telefone real (PN) e, se der, pro nome do contato — senão a UI/widget
@@ -918,6 +921,11 @@ func (s *Session) handleEvent(rawEvt any) {
 		if ac, ok := s.callForEvent(evt.From, evt.Data); ok {
 			ac.cm.HandleCallAccept(ctx, wrapCall(evt.From, evt.Data), evt.From)
 		}
+	case *events.CallPreAccept:
+		// advbrasil: o preaccept do aparelho do cliente na chamada de SAÍDA = o aparelho tocou.
+		if ac, ok := s.callForEvent(evt.From, evt.Data); ok {
+			s.onPeerPreaccept(ac)
+		}
 	case *events.CallTransport:
 		if ac, ok := s.callForEvent(evt.From, evt.Data); ok {
 			ac.cm.HandleCallTransport(ctx, wrapCall(evt.From, evt.Data), evt.From)
@@ -935,6 +943,17 @@ func (s *Session) handleEvent(rawEvt any) {
 		// o <video state=N> de upgrade/downgrade mid-call.
 		s.handleUnknownCall(ctx, evt)
 	}
+}
+
+// onPeerPreaccept (advbrasil) emite o call-ringing uma vez por chamada de saída. Sem
+// telefone nem LID no log: só o callID.
+func (s *Session) onPeerPreaccept(ac *activeCall) {
+	c := ac.cm.CurrentCall()
+	if c == nil || !c.IsInitiator() || !ac.ringingSent.CompareAndSwap(false, true) {
+		return
+	}
+	s.log.Info("outgoing call: peer device ringing", "callID", c.CallID)
+	s.mgr.broker.emitCallRinging(s.id, c.CallID)
 }
 
 func (s *Session) handleUnknownCall(ctx context.Context, evt *events.UnknownCallEvent) {

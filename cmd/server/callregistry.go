@@ -29,6 +29,8 @@ type activeCall struct {
 	// espera (com música) ele reconectar até o timer expirar.
 	orphanMu    sync.Mutex
 	orphanTimer *time.Timer
+	// advbrasil: o primeiro preaccept do aparelho do cliente na saída já virou call-ringing
+	ringingSent atomic.Bool
 }
 
 type callRegistry struct {
