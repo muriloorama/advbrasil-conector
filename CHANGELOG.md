@@ -1088,3 +1088,4 @@ e suporte a pareamento por passkey.
 ## v0.0.1 — 2026-06-26
 
 Versão inicial marcada do AstraCalls (chamadas WhatsApp no navegador + integração Chatwoot).
+
