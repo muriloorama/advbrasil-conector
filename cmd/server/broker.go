@@ -522,6 +522,20 @@ func (b *Broker) emitVideoState(sessionID, id, kind string, peerVideo, localVide
 	})
 }
 
+// emitOfferAck (advbrasil) avisa quantos participantes o ack da oferta de saída listou.
+// Só a contagem: nada de JID, telefone ou LID no evento.
+func (b *Broker) emitOfferAck(sessionID, id string, participants int) {
+	b.broadcastForSession(sessionID, map[string]any{
+		"type": "call-offer-ack", "sessionId": sessionID, "id": id, "participants": participants,
+	})
+}
+
+// emitCallRinging (advbrasil) avisa que um aparelho do cliente recebeu a oferta de saída
+// (o preaccept dele chegou): é o "tocando" de verdade, não só a oferta enviada.
+func (b *Broker) emitCallRinging(sessionID, id string) {
+	b.broadcastForSession(sessionID, map[string]any{"type": "call-ringing", "sessionId": sessionID, "id": id})
+}
+
 // emitCallAction avisa o painel/widget de uma ação mid-call portada do zapo
 // (kind: "peer-mute" | "peer-hand"), com o estado booleano anunciado pelo peer.
 func (b *Broker) emitCallAction(sessionID, id, kind string, state bool) {

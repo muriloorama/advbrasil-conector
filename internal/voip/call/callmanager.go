@@ -81,6 +81,11 @@ type CallManager struct {
 	OnVideoStateChanged   func(*CallInfo) // qualquer mudança no estado de vídeo
 	OnPeerMute            func(*CallInfo) // o peer mutou/abriu o microfone (<mute_v2>)
 	OnHandRaise           func(*CallInfo) // o peer levantou/baixou a mão (raise_hand)
+
+	// OnOfferAck (advbrasil): o ack da oferta de SAÍDA chegou, com quantos participantes
+	// (aparelhos) o servidor listou. Só o callID e a contagem: os JIDs nunca saem daqui.
+	// Chamado fora do lock.
+	OnOfferAck func(callID string, participants int)
 }
 
 func NewCallManager(sock core.VoipSocket, log *slog.Logger) *CallManager {

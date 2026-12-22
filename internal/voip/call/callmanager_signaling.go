@@ -229,6 +229,22 @@ func (m *CallManager) HandleCallTransport(ctx context.Context, node *waBinary.No
 	}
 }
 
+// notifyOfferAck (advbrasil) avisa o OnOfferAck da chamada de SAÍDA em curso, uma vez
+// por ack. Sem chamada ou com chamada de entrada, não avisa.
+func (m *CallManager) notifyOfferAck(participants int) {
+	m.mu.Lock()
+	cb := m.OnOfferAck
+	call := m.currentCall
+	callID := ""
+	if call != nil && call.IsInitiator() {
+		callID = call.CallID
+	}
+	m.mu.Unlock()
+	if cb != nil && callID != "" {
+		cb(callID, participants)
+	}
+}
+
 func (m *CallManager) HandleCallAck(ctx context.Context, node *waBinary.Node) {
 	if t := wanode.AttrString(node.Attrs, "type"); t != "offer" {
 		return
@@ -239,6 +255,7 @@ func (m *CallManager) HandleCallAck(ctx context.Context, node *waBinary.Node) {
 	}
 	parsed := signaling.ParseRelayFromAck(node)
 	m.log.Info("offer ack received", "relays", len(parsed.Relays), "participants", len(parsed.ParticipantJids))
+	m.notifyOfferAck(len(parsed.ParticipantJids))
 	if len(parsed.Relays) == 0 {
 		return
 	}
